@@ -33,6 +33,36 @@
       #results div { flex-wrap:wrap; gap:.3rem; }
       #results dd { margin-left:auto; }
     }
+
+    /* Only expand the page when SMART shows the welcome screen. */
+    body:has(#signed-out:not([hidden])) { background:white; }
+    main:has(#signed-out:not([hidden])) { max-width:72rem; margin:auto; padding:0 6vw; }
+    main:has(#signed-out:not([hidden])) > header { display:none; }
+    #signed-out:not([hidden]) {
+      display:flex; flex-direction:column; min-height:100svh; color:#102a43;
+    }
+    .brand { display:flex; align-items:center; gap:.8rem; padding:1.6rem 0; border-bottom:1px solid #dbe8ea; }
+    .brand strong { font-size:1.55rem; letter-spacing:-.04em; line-height:1.25; }
+    .brand small { color:#006c69; font-weight:500; font-size:.9rem; }
+    .welcome { flex:1; display:grid; grid-template-columns:1fr 1.1fr; align-items:center; gap:5%; padding:3rem 0; }
+    .welcome h1 { font-size:clamp(2.6rem,5vw,4.4rem); line-height:1.08; letter-spacing:-.055em; }
+    .welcome h1 span { color:#007d79; display:block; }
+    .welcome p { color:#486581; max-width:35ch; font-size:clamp(1.1rem,1.7vw,1.3rem); margin:1.4rem 0 2rem; }
+    .start {
+      display:inline-flex; align-items:center; justify-content:center; gap:1.25rem;
+      padding:1rem 1.75rem; border-radius:.75rem; background:#007d79; color:white;
+      font-weight:650; text-decoration:none; box-shadow:0 5px 14px #007d7926;
+    }
+    .start:hover { background:#00635f; }
+    .art { width:100%; max-width:36rem; justify-self:center; }
+    #signed-out footer { text-align:center; border-top:1px solid #dbe8ea; padding:.75rem 0; font-size:.95rem; }
+    @media(max-width:48rem) {
+      .welcome { grid-template-columns:1fr; gap:1.5rem; padding:2rem 0; text-align:center; }
+      .welcome p { margin:1rem auto 1.5rem; }
+      .start { display:flex; }
+      .art { max-width:23rem; }
+      .brand { padding:1rem 0; }
+    }
   </style>
 </head>
 <body>
@@ -42,11 +72,51 @@
     <a href="./" id="sign-out" hidden>Sign out</a>
   </header>
   <p id="status" role="status">Loading your record…</p>
-  <nav id="signed-out" hidden>
-    <p>Sign in to see your information and recent results.</p>
-    <a href="./launch.html">Sign in</a>
-    <a href="./health.html">Health check</a>
-  </nav>
+  <div id="signed-out" hidden>
+    <div class="brand">
+      <svg width="50" height="44" viewBox="0 0 50 44" fill="none" stroke="#007d79" stroke-width="3" stroke-linejoin="round" aria-hidden="true">
+        <rect x="6" y="5" width="38" height="28" rx="4"/>
+        <path d="M2 33h46l-3 6H5zM25 12v14M18 19h14"/>
+      </svg>
+      <div><strong>PRIME Intake</strong><small>Know Before You Go</small></div>
+    </div>
+    <div class="welcome">
+      <div>
+        <h1>Prepare for your <span>next visit.</span></h1>
+        <p>Review and verify your health information before your appointment.</p>
+        <a class="start" href="./launch.html">Get started
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M3 12h17m-7-7 7 7-7 7"/>
+          </svg>
+        </a>
+      </div>
+      <!-- Replace this decorative SVG with the supplied image using class="art". -->
+      <svg class="art" viewBox="0 0 520 400" aria-hidden="true">
+        <ellipse cx="260" cy="205" rx="245" ry="183" fill="#f0faf9"/>
+        <ellipse cx="260" cy="337" rx="204" ry="12" fill="#d1e9e9"/>
+        <g fill="#75c9c2">
+          <path d="M64 95h8v10h10v8H72v10h-8v-10H54v-8h10zM443 247h6v8h8v6h-8v8h-6v-8h-8v-6h8z"/>
+          <circle cx="388" cy="60" r="5"/><circle cx="54" cy="231" r="4"/>
+        </g>
+        <rect x="91" y="87" width="338" height="235" rx="17" fill="#102a43"/>
+        <rect x="102" y="100" width="316" height="206" rx="7" fill="#edf5f7"/>
+        <path d="M102 107q0-7 7-7h302q7 0 7 7v32H102z" fill="#007d79"/>
+        <path d="M126 111v17m-8-8h16" stroke="white" stroke-width="5"/>
+        <text x="146" y="125" fill="white" font-size="14" font-weight="600">Patient record</text>
+        <rect x="117" y="153" width="286" height="65" rx="8" fill="white"/>
+        <path d="M134 187h35l9-11 10 24 13-38 12 25h32l8-9 8 9h34l10-13 12 24 10-31 11 20h45" stroke="#00958e" stroke-width="3" stroke-linejoin="round" fill="none"/>
+        <rect x="117" y="229" width="286" height="65" rx="8" fill="white"/>
+        <path d="M139 248h97m-97 14h73m-73 14h88" stroke="#aac4d2" stroke-width="6" stroke-linecap="round"/>
+        <path d="M327 248h52m-52 14h52m-52 14h52" stroke="#5ab7b0" stroke-width="6" stroke-linecap="round"/>
+        <path d="M53 317h414q-4 18-29 18H82q-25 0-29-18" fill="#45657d"/>
+        <path d="M53 317h414v6H53z" fill="#abc6d3"/>
+        <path d="M223 317h74l-6 7h-62z" fill="#1d4058"/>
+        <circle cx="412" cy="111" r="37" fill="#007d79" stroke="white" stroke-width="7"/>
+        <path d="M397 111l10 10 20-21" fill="none" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <footer><a href="./health.html">Health check</a></footer>
+  </div>
   <section id="record" aria-label="Patient details and results" hidden>
     <dl id="identity">
       <div><dt>Name</dt><dd id="name"></dd></div>
@@ -194,6 +264,7 @@
     } catch {
       const callback = params.has("code") || params.has("error") || params.has("state");
       field("status").textContent = callback || !window.FHIR ? "We couldn’t sign you in. Please try again." : "";
+      document.title = "PRIME Intake | Know Before You Go";
       field("signed-out").hidden = false;
       return;
     }
