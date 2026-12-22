@@ -16,20 +16,17 @@
     dl, nav { background:white; border:1px solid #d5e2e6; border-radius:1rem; padding:0 clamp(1rem,4vw,1.6rem); margin:0; }
     nav { margin-top:1rem; padding-block:1rem; }
     nav a { margin-right:1rem; }
-    #identity { margin-top:1.25rem; display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; padding-block:1.25rem; border-top:4px solid #00766c; }
-    #identity div:first-child { grid-column:1/-1; }
-    #identity dt, small { color:#496071; font-size:.95rem; }
+
+    small { color:#496071; font-size:.95rem; }
     dd { margin:0; font-weight:600; font-variant-numeric:tabular-nums; }
-    #name { font-size:1.4rem; }
+
     #results div { padding:1rem 0; }
     #results div + div { border-top:1px solid #dce6eb; }
     #results dd { text-align:right; }
     small { display:block; font-weight:400; }
     p:empty { margin:0; }
     @media(max-width:32rem) {
-      #identity { grid-template-columns:1fr; gap:.6rem; }
-      #identity div { display:flex; justify-content:space-between; gap:1rem; align-items:baseline; }
-      #identity dd { text-align:right; }
+
       #results div { flex-wrap:wrap; gap:.3rem; }
       #results dd { margin-left:auto; }
     }
@@ -63,13 +60,70 @@
       .art { max-width:23rem; }
       .brand { padding:1rem 0; }
     }
+
+    /* Signed-in record */
+    main:has(#sign-out:not([hidden])) { max-width:none; padding:0; margin:0; color:#102a43; }
+    header { background:white; border-bottom:1px solid #d8e6e8; }
+    .bar, #record, main:has(#sign-out:not([hidden])) #status { width:90%; max-width:1040px; margin-inline:auto; }
+    .bar, #sign-out:not([hidden]), .card h2, .verify, .verify label {
+      display:flex; align-items:center; gap:12px;
+    }
+    .bar { justify-content:space-between; }
+    .bar .brand { border:0; padding:22px 0; }
+    #sign-out[hidden] { display:none; }
+    #sign-out { color:#006b70; font-size:16px; font-weight:600; gap:8px; text-decoration:none; }
+    #sign-out:hover { text-decoration:underline; }
+    #record { font-size:18px; }
+    #record h1 { font-size:40px; letter-spacing:-.04em; margin:30px 0 0; }
+    #record p { color:#486581; margin:3px 0 24px; }
+    #record p:empty { margin:0; }
+    .cards { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+    .card { background:white; border:1px solid #d6e5e8; border-radius:18px; padding:24px 28px; min-width:0; }
+    .card:first-child, #identity div:last-child { grid-column:1/-1; }
+    .card h2 { font-size:23px; letter-spacing:-.025em; margin:0 0 18px; }
+    .card svg { flex:none; background:#e4f6f3; border-radius:12px; padding:10px; }
+    #identity { display:grid; grid-template-columns:1.25fr 1fr 1fr .55fr; gap:16px; border:0; padding:0; }
+    #identity dt, .card p { font-size:16px; color:#486581; }
+    .verify { border-top:1px solid #e1eaec; margin-top:16px; padding-top:12px; flex-wrap:wrap; gap:0 24px; }
+    .verify label { min-height:44px; font-size:16px; gap:9px; }
+    .verify input { width:19px; height:19px; margin:0; accent-color:#006b70; }
+    .entry { font-weight:600; font-size:17px; }
+    .entry textarea { display:block; width:100%; box-sizing:border-box; margin-top:9px; padding:10px;
+      color:inherit; font:400 16px/1.5 system-ui,sans-serif; border:1px solid #758da0; border-radius:9px; resize:vertical; }
+    .card :focus-visible { outline:3px solid #006b70; outline-offset:3px; }
+    #record footer { color:#486581; font-size:14px; line-height:1.6; padding:24px 0 34px; }
+    #record footer em { display:block; margin-top:6px; font-size:13px; }
+    @media(max-width:850px) {
+      .cards { grid-template-columns:1fr; gap:16px; }
+      #identity { grid-template-columns:1.2fr 1fr; gap:16px 8px; }
+      .card { padding:19px; }
+      #record h1 { font-size:30px; margin-top:24px; }
+      .card h2 { font-size:20px; }
+      #record { font-size:17px; }
+      .bar .brand strong { font-size:21px; }
+      .bar .brand { gap:7px; }
+      .bar .brand svg { width:40px; }
+      .verify strong { width:100%; }
+    }
+    @media(max-width:370px) {
+      .bar { flex-wrap:wrap; gap:0; }
+      #identity { grid-template-columns:1fr; }
+    }
   </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>My health record</h1>
-    <a href="./" id="sign-out" hidden>Sign out</a>
+    <div class="bar">
+      <div class="brand">
+      <svg width="50" height="44" viewBox="0 0 50 44" fill="none" stroke="#007d79" stroke-width="3" stroke-linejoin="round" aria-hidden="true">
+        <rect x="6" y="5" width="38" height="28" rx="4"/>
+        <path d="M2 33h46l-3 6H5zM25 12v14M18 19h14"/>
+      </svg>
+      <div><strong>PRIME Intake</strong><small>Know Before You Go</small></div>
+    </div>
+      <a href="./" id="sign-out" hidden>Sign out <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#006b70" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3H4v18h6M9 12h12m-5-5 5 5-5 5"/></svg></a>
+    </div>
   </header>
   <p id="status" role="status">Loading your record…</p>
   <div id="signed-out" hidden>
@@ -118,12 +172,42 @@
     <footer><a href="./health.html">Health check</a></footer>
   </div>
   <section id="record" aria-label="Patient details and results" hidden>
-    <dl id="identity">
-      <div><dt>Name</dt><dd id="name"></dd></div>
-      <div><dt>Gender</dt><dd id="gender"></dd></div>
-      <div><dt>Birth date</dt><dd id="birth"></dd></div>
-      <div><dt>Age</dt><dd id="age"></dd></div>
-    </dl>
+    <h1>My health information</h1>
+    <p>Review your information before your next visit.</p>
+    <div class="cards">
+      <section class="card">
+        <h2><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#006b70" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>Personal information</h2>
+        <dl id="identity">
+          <div><dt>Full name</dt><dd id="name"></dd></div>
+          <div><dt>Gender</dt><dd id="gender"></dd></div>
+          <div><dt>Date of birth</dt><dd id="birth"></dd></div>
+          <div><dt>Age</dt><dd id="age"></dd></div>
+          <div><dt>Address</dt><dd id="address"></dd></div>
+        </dl>
+        <div class="verify" role="radiogroup" aria-labelledby="question">
+          <strong id="question">Is your personal information correct?</strong>
+          <label><input type="radio" name="correct" autocomplete="off" value="yes">Yes</label>
+          <label><input type="radio" name="correct" autocomplete="off" value="no" id="no" aria-controls="correction">No</label>
+        </div>
+        <label id="correction" class="entry" hidden>Please update the incorrect information.
+          <textarea rows="3" autocomplete="off" spellcheck="false"></textarea>
+        </label>
+      </section>
+      <section class="card">
+        <h2><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#006b70" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4a5.66 5.66 0 0 1 8 8l-8 8a5.66 5.66 0 0 1-8-8ZM8 8l8 8"/></svg>Medications</h2>
+        <p>Your medication list is unavailable in this demo.</p>
+        <label class="entry">New medications
+          <textarea rows="3" autocomplete="off" spellcheck="false"></textarea>
+        </label>
+      </section>
+      <section class="card">
+        <h2><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#006b70" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4Q12 1 14 4l8 14q1 3-2 3H4q-3 0-2-3ZM12 9v5m0 3v.2"/></svg>Allergies</h2>
+        <p>Your allergy list is unavailable in this demo.</p>
+        <label class="entry">Additional allergies or corrections.
+          <textarea rows="3" autocomplete="off" spellcheck="false"></textarea>
+        </label>
+      </section>
+    </div>
     <h2>Recent results</h2>
     <p id="message" role="status"></p>
     <dl id="results" hidden>
@@ -132,6 +216,10 @@
       <div><dt>HDL</dt><dd id="hdl"></dd></div>
       <div><dt>LDL</dt><dd id="ldl"></dd></div>
     </dl>
+    <footer>
+      Proposed changes are subject to review and verification by authorized healthcare personnel before being incorporated into your health record.
+      <em>Demonstration only: This application does not save or transmit your proposed changes.</em>
+    </footer>
   </section>
 </main>
 <script>
@@ -255,6 +343,33 @@
     showRow("pressure", (sys.number + "/" + dia.number + " " + (sys.unit || dia.unit)).trim(), date);
   }
 
+  // Read Patient.address from the existing response. Prefer a home address over other current entries.
+  function patientAddress(patient) {
+    let fallback = "";
+    for (const address of Array.isArray(patient.address) ? patient.address : []) {
+      if (!address || address.use === "old") continue;
+      const lines = Array.isArray(address.line) ? address.line : [];
+      const region = [address.state, address.postalCode].filter(Boolean).join(" ");
+      const label = address.text?.trim() ||
+        [...lines, address.city, region, address.country].filter(Boolean).join(", ").trim();
+      if (label && address.use === "home") return label;
+      if (!fallback) fallback = label;
+    }
+    return fallback || missing;
+  }
+
+  // Show the local correction box only for No. No input is sent to FHIR.
+  function toggleCorrection() {
+    field("correction").hidden = !field("no").checked;
+  }
+
+  // Discard local answers when leaving the page, including navigation through browser history.
+  function clearReview() {
+    for (const box of document.querySelectorAll("#record textarea")) box.value = "";
+    for (const choice of document.querySelectorAll(".verify input")) choice.checked = false;
+    toggleCorrection();
+  }
+
   // Restore SMART sign-in, request Patient first, then show results or a separate search message.
   async function start() {
     const params = new URLSearchParams(location.search);
@@ -274,7 +389,9 @@
       const patient = await client.patient.read();
       if (patient.id !== client.patient.id) throw new Error("Patient mismatch");
       field("name").textContent = patientName(patient);
-      field("gender").textContent = patient.gender || missing;
+      field("address").textContent = patientAddress(patient);
+      field("gender").textContent = patient.gender && patient.gender !== "unknown"
+        ? patient.gender[0].toUpperCase() + patient.gender.slice(1) : missing;
       field("birth").textContent = displayDate(patient.birthDate) || missing;
       field("age").textContent = age(patient.birthDate);
     } catch {
@@ -312,6 +429,8 @@
   }
 
   field("sign-out").addEventListener("click", signOut);
+  document.querySelector(".verify").addEventListener("change", toggleCorrection);
+  window.addEventListener("pagehide", clearReview);
   start();
 </script>
 </body>
