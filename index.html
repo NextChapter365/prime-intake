@@ -109,6 +109,13 @@
       .bar { flex-wrap:wrap; gap:0; }
       #identity { grid-template-columns:1fr; }
     }
+    #medications fieldset { min-width:0; padding:0 0 14px; margin:0 0 16px; border:0; border-bottom:1px solid #e1eaec; }
+    #medications legend { padding:0; max-width:100%; font-weight:600; }
+    #record #medications p { margin:4px 0; white-space:pre-line; }
+    #medications .verify { padding:0; border:0; margin:4px 0 0; }
+    @media(max-width:850px) {
+      #medications .verify { flex-direction:column; align-items:flex-start; }
+    }
   </style>
 </head>
 <body>
@@ -195,7 +202,17 @@
       </section>
       <section class="card">
         <h2><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#006b70" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4a5.66 5.66 0 0 1 8 8l-8 8a5.66 5.66 0 0 1-8-8ZM8 8l8 8"/></svg>Medications</h2>
-        <p>Your medication list is unavailable in this demo.</p>
+        <p id="med-status" role="status">Loading medications…</p>
+        <div id="medications"></div>
+        <template id="prescription">
+          <fieldset>
+            <legend></legend>
+            <div class="verify">
+              <label><input type="radio" autocomplete="off" value="taking">Still taking</label>
+              <label><input type="radio" autocomplete="off" value="stopped">No longer taking</label>
+            </div>
+          </fieldset>
+        </template>
         <label class="entry">New medications
           <textarea rows="3" autocomplete="off" spellcheck="false"></textarea>
         </label>
@@ -370,6 +387,132 @@
     toggleCorrection();
   }
 
+  // Read the text or display label of a coded field without looking up another resource.
+  function conceptLabel(concept) {
+    if (concept?.text?.trim()) return concept.text.trim();
+    for (const coding of concept?.coding || []) {
+      if (coding?.display?.trim()) return coding.display.trim();
+    }
+    return "";
+  }
+
+  // Use the medication name in the request, including a Medication embedded in that same request.
+  function prescriptionName(row) {
+    const ref = row.medicationReference;
+    const label = conceptLabel(row.medicationCodeableConcept) || ref?.display?.trim();
+    if (label) return label;
+    if (ref?.reference?.startsWith("#")) {
+      for (const item of row.contained || []) {
+        if (item.resourceType === "Medication" && "#" + item.id === ref.reference) {
+          return conceptLabel(item.code) || "Medication name not recorded";
+        }
+      }
+    }
+    return "Medication name not recorded";
+  }
+
+  // Read a recorded dose and its unit without guessing a dose from the product strength.
+  function doseText(q) {
+    if (!Number.isFinite(q?.value)) return "";
+    return [(q.comparator || "") + q.value, q.unit || q.code].filter(Boolean).join(" ");
+  }
+
+  // Read timing.repeat when no written schedule is available. Keep weekdays and times as recorded.
+  function scheduleText(timing) {
+    const label = conceptLabel(timing?.code);
+    const repeat = timing?.repeat;
+    if (label || !repeat) return label;
+    const parts = [];
+    const units = {s:"second", min:"minute", h:"hour", d:"day", wk:"week", mo:"month", a:"year"};
+    const unit = units[repeat.periodUnit];
+    if (repeat.frequency && repeat.period && unit) {
+      const count = [repeat.frequency, repeat.frequencyMax].filter(Boolean).join("–");
+      const period = [repeat.period, repeat.periodMax].filter(Boolean).join("–");
+      parts.push(count + (count === "1" ? " time" : " times") + " per " +
+        (period === "1" ? unit : period + " " + unit + "s"));
+    }
+    if (repeat.dayOfWeek?.length) parts.push(repeat.dayOfWeek.join(", "));
+    if (repeat.timeOfDay?.length) parts.push(repeat.timeOfDay.join(", "));
+    return parts.join(" · ");
+  }
+
+  // Show each dosageInstruction with its dose and original wording, falling back to recorded timing and route.
+  function instructionText(instruction) {
+    const doses = [];
+    for (const part of instruction?.doseAndRate || []) {
+      let dose = doseText(part.doseQuantity);
+      const range = part.doseRange;
+      if (doseText(range?.low) && doseText(range?.high)) {
+        dose = doseText(range.low) + " – " + doseText(range.high);
+      }
+      if (dose) doses.push(dose);
+    }
+    const lines = [];
+    if (doses.length) lines.push("Dose: " + doses.join(", "));
+    const text = instruction?.text?.trim();
+    if (text) {
+      lines.push(text);
+    } else {
+      if (!doses.length) lines.push("Dosage not recorded");
+      const details = [conceptLabel(instruction?.route), scheduleText(instruction?.timing)];
+      if (instruction?.asNeededBoolean) details.push("As needed");
+      const reason = conceptLabel(instruction?.asNeededCodeableConcept);
+      if (reason) details.push("As needed for " + reason);
+      lines.push(details.filter(Boolean).join(" · ") || "Directions not recorded");
+    }
+    if (instruction?.patientInstruction?.trim() && instruction.patientInstruction.trim() !== text) {
+      lines.push(instruction.patientInstruction.trim());
+    }
+    return lines.join("\n");
+  }
+
+  // Build one labeled group from a prescription. Each pair of local choices starts unanswered.
+  function prescriptionCard(row, index) {
+    const group = field("prescription").content.firstElementChild.cloneNode(true);
+    group.querySelector("legend").textContent = prescriptionName(row);
+    const choices = group.querySelector(".verify");
+    for (const input of choices.querySelectorAll("input")) input.name = "taking-" + index;
+    const instructions = row.dosageInstruction;
+    for (const instruction of instructions?.length ? instructions : [null]) {
+      const line = document.createElement("p");
+      line.textContent = instructionText(instruction);
+      group.insertBefore(line, choices);
+    }
+    return group;
+  }
+
+  // Request all active MedicationRequest pages. Check subject.reference against this SMART patient
+  // and server before showing any prescription, even if the server ignored the search filters.
+  async function loadMedications(client) {
+    const status = field("med-status");
+    try {
+      const id = client.patient.id;
+      const query = new URLSearchParams({ patient:id, status:"active" });
+      const rows = await client.request("MedicationRequest?" + query, {flat:true, pageLimit:0});
+      const relative = "Patient/" + id;
+      const server = client.state.serverUrl.replace(/\/+$/, "");
+      const cards = document.createDocumentFragment();
+      let unverified = false;
+      for (const row of rows) {
+        if (row.resourceType !== "MedicationRequest" || row.status !== "active" || row.doNotPerform) continue;
+        const subject = row.subject?.reference?.replace(/\/_history\/[A-Za-z0-9.-]+$/, "");
+        if (subject !== relative && subject !== server + "/" + relative) {
+          unverified = true;
+          continue;
+        }
+        cards.append(prescriptionCard(row, cards.childElementCount));
+      }
+      if (unverified) {
+        status.textContent = "Some prescriptions could not be verified for your record and were omitted.";
+      } else {
+        status.textContent = cards.childElementCount ? "" : "No active prescriptions were found in your health record.";
+      }
+      field("medications").replaceChildren(cards);
+    } catch {
+      status.textContent = "We couldn’t load your medications. Please try again later.";
+    }
+  }
+
   // Restore SMART sign-in, request Patient first, then show results or a separate search message.
   async function start() {
     const params = new URLSearchParams(location.search);
@@ -400,6 +543,7 @@
     }
     field("status").textContent = "";
     field("record").hidden = false;
+    loadMedications(client);
     const message = field("message");
     message.textContent = "Loading recent results…";
     try {
@@ -429,7 +573,7 @@
   }
 
   field("sign-out").addEventListener("click", signOut);
-  document.querySelector(".verify").addEventListener("change", toggleCorrection);
+  document.querySelector("#record [role=radiogroup]").addEventListener("change", toggleCorrection);
   window.addEventListener("pagehide", clearReview);
   start();
 </script>
