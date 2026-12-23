@@ -120,6 +120,23 @@
     @media(max-width:850px) {
       #medications .verify { flex-direction:column; align-items:flex-start; }
     }
+
+    #review { margin-top:24px; }
+    #changes { padding:0; border:0; }
+    #changes div { display:grid; grid-template-columns:34% 1fr; gap:12px; padding:15px 0; border-top:1px solid #dbe8ea; font-size:17px; }
+    #changes dt { font-weight:600; }
+    #changes dd { font-weight:400; white-space:pre-wrap; min-width:0; }
+    #confirm { background:#006b70; color:white; border:0; padding:15px 24px; font:600 17px system-ui,sans-serif; border-radius:12px; margin-top:10px; cursor:pointer; }
+    #confirm:hover { background:#00635f; }
+    #thanks { background:#effaf8; padding:20px; border-radius:12px; margin-top:10px; }
+    #record #thanks p { margin:6px 0 0; }
+    #pending:not([hidden]) { display:inline-block; background:#d4efeb; color:#06585d; font-weight:600; font-size:15px; padding:6px 12px; border-radius:8px; margin-top:15px; }
+    #record #correction-error { color:#922323; margin:10px 0 0; }
+    @media(max-width:700px) {
+      #changes div { grid-template-columns:1fr; gap:4px; }
+      #confirm { width:100%; padding-inline:8px; }
+      #thanks { padding:15px; }
+    }
   </style>
 </head>
 <body>
@@ -178,8 +195,9 @@
           <label><input type="radio" name="correct" autocomplete="off" value="no" id="no" aria-controls="correction">No</label>
         </div>
         <label id="correction" class="entry" hidden>Please update the incorrect information.
-          <textarea rows="3" autocomplete="off" spellcheck="false"></textarea>
+          <textarea id="personal-edit" aria-describedby="correction-error" rows="3" autocomplete="off" spellcheck="false"></textarea>
         </label>
+        <p id="correction-error" role="alert" hidden>Please enter your personal information correction before confirming.</p>
       </section>
       <section class="card">
         <h2><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#006b70" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4a5.66 5.66 0 0 1 8 8l-8 8a5.66 5.66 0 0 1-8-8ZM8 8l8 8"/></svg>Medications</h2>
@@ -195,7 +213,7 @@
           </fieldset>
         </template>
         <label class="entry">New medications
-          <textarea rows="3" autocomplete="off" spellcheck="false"></textarea>
+          <textarea id="new-meds" rows="3" autocomplete="off" spellcheck="false"></textarea>
         </label>
       </section>
       <section class="card">
@@ -203,7 +221,7 @@
         <p id="allergy-status" role="status">Loading allergies…</p>
         <ul id="allergies" aria-label="Documented allergies"></ul>
         <label class="entry">Additional allergies or corrections.
-          <textarea rows="3" autocomplete="off" spellcheck="false"></textarea>
+          <textarea id="allergy-edit" rows="3" autocomplete="off" spellcheck="false"></textarea>
         </label>
       </section>
     </div>
@@ -215,9 +233,25 @@
       <div><dt>HDL</dt><dd id="hdl"></dd></div>
       <div><dt>LDL</dt><dd id="ldl"></dd></div>
     </dl>
+    <section class="card" id="review" aria-labelledby="review-title">
+      <h2 id="review-title">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" stroke="#006b70" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 6l2 2 4-5m3 3h11M2 13l2 2 4-5m3 3h11M2 20l2 2 4-5m3 3h11"/>
+        </svg>
+        Review Proposed Changes
+      </h2>
+      <dl id="changes"></dl>
+      <p id="no-changes">No changes proposed.</p>
+      <button id="confirm" type="button">Confirm proposed changes</button>
+      <div id="thanks" tabindex="-1" role="status" hidden>
+        <strong>Thank you for reviewing your health information!</strong>
+        <p>Your participation helps support a more efficient registration process and a better healthcare experience.</p>
+        <span id="pending" hidden>Pending review — demonstration</span>
+      </div>
+    </section>
     <footer>
       Proposed changes are subject to review and verification by authorized healthcare personnel before being incorporated into your health record.
-      <em>Demonstration only: This application does not save or transmit your proposed changes.</em>
+      <em>Demonstration only: Your proposed changes have not been saved or transmitted.</em>
     </footer>
   </section>
 </main>
@@ -362,11 +396,65 @@
     field("correction").hidden = !field("no").checked;
   }
 
+  // Add only nonblank patient changes as plain text, keeping any line breaks.
+  function addChange(label, value) {
+    if (!value.trim()) return;
+    const row = document.createElement("div");
+    const title = document.createElement("dt");
+    const detail = document.createElement("dd");
+    title.textContent = label;
+    detail.textContent = value.trim();
+    row.append(title, detail);
+    field("changes").append(row);
+  }
+
+  // Rebuild the local summary from visible corrections and stopped prescriptions after each edit.
+  function updateReview() {
+    const personal = field("personal-edit");
+    const correcting = field("no").checked;
+    personal.required = correcting;
+    if (!correcting || personal.value.trim()) {
+      field("correction-error").hidden = true;
+      personal.removeAttribute("aria-invalid");
+    }
+    field("changes").replaceChildren();
+    if (correcting) addChange("Personal information", personal.value);
+    const stopped = [];
+    for (const choice of document.querySelectorAll('#medications input[value="stopped"]:checked')) {
+      stopped.push(choice.closest("fieldset").querySelector("legend").textContent);
+    }
+    addChange("No longer taking", stopped.join("\n"));
+    addChange("New medications", field("new-meds").value);
+    addChange("Allergy updates", field("allergy-edit").value);
+    field("no-changes").hidden = field("changes").childElementCount > 0 || correcting;
+    field("thanks").hidden = true;
+    field("pending").hidden = true;
+    field("confirm").hidden = false;
+  }
+
+  // Check the personal correction, then show a local acknowledgment without sending or saving anything.
+  function confirmReview() {
+    updateReview();
+    const personal = field("personal-edit");
+    if (field("no").checked && !personal.value.trim()) {
+      field("correction-error").hidden = false;
+      personal.setAttribute("aria-invalid", "true");
+      personal.focus();
+      personal.scrollIntoView({block:"center"});
+      return;
+    }
+    field("pending").hidden = !field("changes").childElementCount;
+    field("confirm").hidden = true;
+    field("thanks").hidden = false;
+    field("thanks").focus();
+  }
+
   // Discard local answers when leaving the page, including navigation through browser history.
   function clearReview() {
     for (const box of document.querySelectorAll("#record textarea")) box.value = "";
     for (const choice of document.querySelectorAll(".verify input")) choice.checked = false;
     toggleCorrection();
+    updateReview();
   }
 
   // Read the text or display label of a coded field without looking up another resource.
@@ -638,6 +726,8 @@
 
   field("sign-out").addEventListener("click", signOut);
   document.querySelector("#record [role=radiogroup]").addEventListener("change", toggleCorrection);
+  field("record").addEventListener("input", updateReview);
+  field("confirm").addEventListener("click", confirmReview);
   window.addEventListener("pagehide", clearReview);
   start();
 </script>
