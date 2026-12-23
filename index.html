@@ -109,6 +109,10 @@
       .bar { flex-wrap:wrap; gap:0; }
       #identity { grid-template-columns:1fr; }
     }
+    #allergies { list-style:none; padding:0; margin:0; }
+    #allergies li { padding-bottom:14px; margin-bottom:16px; border-bottom:1px solid #e1eaec; }
+    #allergies strong { font-weight:600; }
+    #record #allergies p { margin:4px 0; }
     #medications fieldset { min-width:0; padding:0 0 14px; margin:0 0 16px; border:0; border-bottom:1px solid #e1eaec; }
     #medications legend { padding:0; max-width:100%; font-weight:600; }
     #record #medications p { margin:4px 0; white-space:pre-line; }
@@ -219,7 +223,8 @@
       </section>
       <section class="card">
         <h2><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#006b70" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4Q12 1 14 4l8 14q1 3-2 3H4q-3 0-2-3ZM12 9v5m0 3v.2"/></svg>Allergies</h2>
-        <p>Your allergy list is unavailable in this demo.</p>
+        <p id="allergy-status" role="status">Loading allergies…</p>
+        <ul id="allergies" aria-label="Documented allergies"></ul>
         <label class="entry">Additional allergies or corrections.
           <textarea rows="3" autocomplete="off" spellcheck="false"></textarea>
         </label>
@@ -513,6 +518,87 @@
     }
   }
 
+  // Check both coded and text status fields so disputed entries can be excluded or labeled.
+  function hasAllergyStatus(status, value) {
+    const expected = value.replaceAll("-", " ");
+    const labels = [status?.text];
+    for (const coding of status?.coding || []) {
+      labels.push(coding?.code, coding?.display);
+    }
+    for (const label of labels) {
+      if (label?.trim().toLowerCase().replaceAll("-", " ") === expected) return true;
+    }
+    return false;
+  }
+
+  // Read the allergy code and reaction manifestations from this record only.
+  // An explicit negative finding is different from an empty search.
+  function allergyItem(row) {
+    const item = document.createElement("li");
+    const title = document.createElement("strong");
+    const name = conceptLabel(row.code);
+    let negative = /^no known (?:[a-z-]+ )*(?:allergies|allergy)\.?$/i.test(name);
+    for (const coding of row.code?.coding || []) {
+      if (coding?.system === "http://snomed.info/sct" && coding.code === "716186003") negative = true;
+    }
+    const labels = [];
+    for (const state of ["inactive", "resolved"]) {
+      if (hasAllergyStatus(row.clinicalStatus, state)) labels.push(state);
+    }
+    if (hasAllergyStatus(row.verificationStatus, "unconfirmed")) labels.push("unconfirmed");
+    title.textContent = name || (negative ? "No known allergies" : "Allergy name not recorded");
+    if (labels.length) title.append(" (" + labels.join(", ") + ")");
+    item.append(title);
+
+    const reactions = new Set();
+    for (const reaction of row.reaction || []) {
+      for (const symptom of reaction?.manifestation || []) {
+        const text = conceptLabel(symptom);
+        if (text) reactions.add(text);
+      }
+      if (reaction?.description?.trim()) reactions.add(reaction.description.trim());
+    }
+    if (reactions.size || !negative) {
+      const details = document.createElement("p");
+      details.textContent = reactions.size ? "Reaction: " + [...reactions].join("; ") : "Reaction not recorded";
+      item.append(details);
+    }
+    return item;
+  }
+
+  // Request every page for the SMART patient. Show only allergies with a matching patient reference.
+  async function loadAllergies(client) {
+    const status = field("allergy-status");
+    try {
+      const id = client.patient.id;
+      const query = new URLSearchParams({patient:id});
+      const rows = await client.request("AllergyIntolerance?" + query, {flat:true, pageLimit:0});
+      const relative = "Patient/" + id;
+      const server = client.state.serverUrl.replace(/\/+$/, "");
+      const items = document.createDocumentFragment();
+      let omitted = false;
+      for (const row of rows) {
+        if (row.resourceType !== "AllergyIntolerance") continue;
+        const ref = row.patient?.reference?.replace(/\/_history\/[A-Za-z0-9.-]+$/, "");
+        if (ref !== relative && ref !== server + "/" + relative) {
+          omitted = true;
+          continue;
+        }
+        if (hasAllergyStatus(row.verificationStatus, "refuted") ||
+            hasAllergyStatus(row.verificationStatus, "entered-in-error")) continue;
+        items.append(allergyItem(row));
+      }
+      if (omitted) {
+        status.textContent = "Some allergy records could not be matched to you and were omitted.";
+      } else {
+        status.textContent = items.childElementCount ? "" : "No allergy information was found in your health record.";
+      }
+      field("allergies").replaceChildren(items);
+    } catch {
+      status.textContent = "We couldn’t load your allergies. Please try again later.";
+    }
+  }
+
   // Restore SMART sign-in, request Patient first, then show results or a separate search message.
   async function start() {
     const params = new URLSearchParams(location.search);
@@ -544,6 +630,7 @@
     field("status").textContent = "";
     field("record").hidden = false;
     loadMedications(client);
+    loadAllergies(client);
     const message = field("message");
     message.textContent = "Loading recent results…";
     try {
