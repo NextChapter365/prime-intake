@@ -92,7 +92,6 @@
       color:inherit; font:400 16px/1.5 system-ui,sans-serif; border:1px solid #758da0; border-radius:9px; resize:vertical; }
     .card :focus-visible { outline:3px solid #006b70; outline-offset:3px; }
     #record footer { color:#486581; font-size:14px; line-height:1.6; padding:24px 0 34px; }
-    #record footer em { display:block; margin-top:6px; font-size:13px; }
     @media(max-width:850px) {
       .cards { grid-template-columns:1fr; gap:16px; }
       #identity { grid-template-columns:1.2fr 1fr; gap:16px 8px; }
@@ -126,15 +125,16 @@
     #changes div { display:grid; grid-template-columns:34% 1fr; gap:12px; padding:15px 0; border-top:1px solid #dbe8ea; font-size:17px; }
     #changes dt { font-weight:600; }
     #changes dd { font-weight:400; white-space:pre-wrap; min-width:0; }
-    #confirm { background:#006b70; color:white; border:0; padding:15px 24px; font:600 17px system-ui,sans-serif; border-radius:12px; margin-top:10px; cursor:pointer; }
-    #confirm:hover { background:#00635f; }
+    #confirm, #finish-sign-out { background:#006b70; color:white; border:0; padding:15px 24px; font:600 17px system-ui,sans-serif; border-radius:12px; margin-top:10px; cursor:pointer; }
+    #confirm:hover, #finish-sign-out:hover { background:#00635f; }
     #thanks { background:#effaf8; padding:20px; border-radius:12px; margin-top:10px; }
     #record #thanks p { margin:6px 0 0; }
-    #pending:not([hidden]) { display:inline-block; background:#d4efeb; color:#06585d; font-weight:600; font-size:15px; padding:6px 12px; border-radius:8px; margin-top:15px; }
+    #record #thanks .privacy { margin-top:18px; border-top:1px solid #cce4e2; padding-top:16px; color:#102a43; }
+    #review-complete:not([hidden]) { display:inline-block; background:#d4efeb; color:#06585d; font-weight:600; font-size:15px; padding:6px 12px; border-radius:8px; margin-top:15px; }
     #record #correction-error { color:#922323; margin:10px 0 0; }
     @media(max-width:700px) {
       #changes div { grid-template-columns:1fr; gap:4px; }
-      #confirm { width:100%; padding-inline:8px; }
+      #confirm, #finish-sign-out { width:100%; padding-inline:8px; }
       #thanks { padding:15px; }
     }
   </style>
@@ -246,12 +246,13 @@
       <div id="thanks" tabindex="-1" role="status" hidden>
         <strong>Thank you for reviewing your health information!</strong>
         <p>Your participation helps support a more efficient registration process and a better healthcare experience.</p>
-        <span id="pending" hidden>Pending review — demonstration</span>
+        <span id="review-complete" hidden>Review complete.</span>
+        <p class="privacy">For your privacy, please remember to sign out when you are finished.</p>
+        <button type="button" id="finish-sign-out">Sign out</button>
       </div>
     </section>
     <footer>
       Proposed changes are subject to review and verification by authorized healthcare personnel before being incorporated into your health record.
-      <em>Demonstration only: Your proposed changes have not been saved or transmitted.</em>
     </footer>
   </section>
 </main>
@@ -428,7 +429,7 @@
     addChange("Allergy updates", field("allergy-edit").value);
     field("no-changes").hidden = field("changes").childElementCount > 0 || correcting;
     field("thanks").hidden = true;
-    field("pending").hidden = true;
+    field("review-complete").hidden = true;
     field("confirm").hidden = false;
   }
 
@@ -443,7 +444,7 @@
       personal.scrollIntoView({block:"center"});
       return;
     }
-    field("pending").hidden = !field("changes").childElementCount;
+    field("review-complete").hidden = !field("changes").childElementCount;
     field("confirm").hidden = true;
     field("thanks").hidden = false;
     field("thanks").focus();
@@ -725,6 +726,7 @@
   }
 
   field("sign-out").addEventListener("click", signOut);
+  field("finish-sign-out").addEventListener("click", signOut);
   document.querySelector("#record [role=radiogroup]").addEventListener("change", toggleCorrection);
   field("record").addEventListener("input", updateReview);
   field("confirm").addEventListener("click", confirmReview);
