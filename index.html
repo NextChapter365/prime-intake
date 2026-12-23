@@ -131,7 +131,9 @@
     #record #thanks p { margin:6px 0 0; }
     #record #thanks .privacy { margin-top:18px; border-top:1px solid #cce4e2; padding-top:16px; color:#102a43; }
     #review-complete:not([hidden]) { display:inline-block; background:#d4efeb; color:#06585d; font-weight:600; font-size:15px; padding:6px 12px; border-radius:8px; margin-top:15px; }
-    #record #correction-error { color:#922323; margin:10px 0 0; }
+    .verify.ask { border:0; padding:0; margin:0 0 8px; }
+    .verify.ask strong { width:100%; font-weight:600; }
+    #record .card [role="alert"] { color:#922323; margin:10px 0 0; }
     @media(max-width:700px) {
       #changes div { grid-template-columns:1fr; gap:4px; }
       #confirm, #finish-sign-out { width:100%; padding-inline:8px; }
@@ -212,17 +214,29 @@
             </div>
           </fieldset>
         </template>
-        <label class="entry">New medications
-          <textarea id="new-meds" rows="3" autocomplete="off" spellcheck="false"></textarea>
+        <div class="verify ask" role="radiogroup" aria-labelledby="new-meds-question">
+          <strong id="new-meds-question">Do you have any medications to add?</strong>
+          <label><input type="radio" name="new-meds-choice" id="new-meds-yes" autocomplete="off" value="yes" aria-controls="new-meds-entry">Yes</label>
+          <label><input type="radio" name="new-meds-choice" autocomplete="off" value="no" aria-controls="new-meds-entry">No</label>
+        </div>
+        <label class="entry" id="new-meds-entry" hidden>New medications
+          <textarea id="new-meds" aria-describedby="new-meds-error" rows="3" autocomplete="off" spellcheck="false"></textarea>
         </label>
+        <p id="new-meds-error" role="alert" hidden>Please enter the medication you want to add.</p>
       </section>
       <section class="card">
         <h2><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#006b70" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4Q12 1 14 4l8 14q1 3-2 3H4q-3 0-2-3ZM12 9v5m0 3v.2"/></svg>Allergies</h2>
         <p id="allergy-status" role="status">Loading allergies…</p>
         <ul id="allergies" aria-label="Documented allergies"></ul>
-        <label class="entry">Additional allergies or corrections.
-          <textarea id="allergy-edit" rows="3" autocomplete="off" spellcheck="false"></textarea>
+        <div class="verify ask" role="radiogroup" aria-labelledby="allergy-edit-question">
+          <strong id="allergy-edit-question">Do you have any allergies to add or correct?</strong>
+          <label><input type="radio" name="allergy-edit-choice" id="allergy-edit-yes" autocomplete="off" value="yes" aria-controls="allergy-edit-entry">Yes</label>
+          <label><input type="radio" name="allergy-edit-choice" autocomplete="off" value="no" aria-controls="allergy-edit-entry">No</label>
+        </div>
+        <label class="entry" id="allergy-edit-entry" hidden>Additional allergies or corrections.
+          <textarea id="allergy-edit" aria-describedby="allergy-edit-error" rows="3" autocomplete="off" spellcheck="false"></textarea>
         </label>
+        <p id="allergy-edit-error" role="alert" hidden>Please enter the allergy or correction.</p>
       </section>
     </div>
     <h2>Recent results</h2>
@@ -242,7 +256,7 @@
       </h2>
       <dl id="changes"></dl>
       <p id="no-changes">No changes proposed.</p>
-      <button id="confirm" type="button">Confirm proposed changes</button>
+      <button id="confirm" type="button">Complete review</button>
       <div id="thanks" tabindex="-1" role="status" hidden>
         <strong>Thank you for reviewing your health information!</strong>
         <p>Your participation helps support a more efficient registration process and a better healthcare experience.</p>
@@ -336,10 +350,11 @@
   }
 
   // Read valueQuantity locally. Keep zero, a comparison sign and the reported unit together.
-  function quantity(item) {
+  function quantity(item, oneDecimal = false) {
     const q = item?.valueQuantity;
     if (!Number.isFinite(q?.value)) return null;
-    return {number:(q.comparator || "") + q.value, unit:q.unit || q.code || ""};
+    const display = oneDecimal ? q.value.toLocaleString("en-US", {useGrouping:false, minimumFractionDigits:1, maximumFractionDigits:1}) : q.value;
+    return {number:(q.comparator || "") + display, unit:q.unit || q.code || ""};
   }
 
   // Fill one labeled row with text and its date, or show that the value is missing.
@@ -392,9 +407,22 @@
     return fallback || missing;
   }
 
-  // Show the local correction box only for No. No input is sent to FHIR.
-  function toggleCorrection() {
+  // Show only requested fields. Declining a medication or allergy edit discards its draft.
+  function syncEntries() {
     field("correction").hidden = !field("no").checked;
+    field("personal-edit").required = field("no").checked;
+    for (const id of ["new-meds", "allergy-edit"]) {
+      const enabled = field(id + "-yes").checked;
+      field(id + "-entry").hidden = !enabled;
+      field(id).required = enabled;
+      if (!enabled) field(id).value = "";
+    }
+    for (const box of document.querySelectorAll("#record textarea")) {
+      if (!box.required || box.value.trim()) {
+        field(box.getAttribute("aria-describedby")).hidden = true;
+        box.removeAttribute("aria-invalid");
+      }
+    }
   }
 
   // Add only nonblank patient changes as plain text, keeping any line breaks.
@@ -411,15 +439,10 @@
 
   // Rebuild the local summary from visible corrections and stopped prescriptions after each edit.
   function updateReview() {
+    syncEntries();
     const personal = field("personal-edit");
-    const correcting = field("no").checked;
-    personal.required = correcting;
-    if (!correcting || personal.value.trim()) {
-      field("correction-error").hidden = true;
-      personal.removeAttribute("aria-invalid");
-    }
     field("changes").replaceChildren();
-    if (correcting) addChange("Personal information", personal.value);
+    if (personal.required) addChange("Personal information", personal.value);
     const stopped = [];
     for (const choice of document.querySelectorAll('#medications input[value="stopped"]:checked')) {
       stopped.push(choice.closest("fieldset").querySelector("legend").textContent);
@@ -427,21 +450,27 @@
     addChange("No longer taking", stopped.join("\n"));
     addChange("New medications", field("new-meds").value);
     addChange("Allergy updates", field("allergy-edit").value);
-    field("no-changes").hidden = field("changes").childElementCount > 0 || correcting;
+    const hasChanges = field("changes").childElementCount > 0;
+    field("no-changes").hidden = hasChanges || !!document.querySelector("#record textarea:required");
+    field("confirm").textContent = hasChanges ? "Confirm proposed changes" : "Complete review";
     field("thanks").hidden = true;
     field("review-complete").hidden = true;
     field("confirm").hidden = false;
   }
 
-  // Check the personal correction, then show a local acknowledgment without sending or saving anything.
+  // Check all requested entries, then show a local acknowledgment without sending or saving anything.
   function confirmReview() {
     updateReview();
-    const personal = field("personal-edit");
-    if (field("no").checked && !personal.value.trim()) {
-      field("correction-error").hidden = false;
-      personal.setAttribute("aria-invalid", "true");
-      personal.focus();
-      personal.scrollIntoView({block:"center"});
+    let firstInvalid = null;
+    for (const box of document.querySelectorAll("#record textarea:required")) {
+      if (box.value.trim()) continue;
+      field(box.getAttribute("aria-describedby")).hidden = false;
+      box.setAttribute("aria-invalid", "true");
+      if (!firstInvalid) firstInvalid = box;
+    }
+    if (firstInvalid) {
+      firstInvalid.focus();
+      firstInvalid.scrollIntoView({block:"center"});
       return;
     }
     field("review-complete").hidden = !field("changes").childElementCount;
@@ -454,7 +483,6 @@
   function clearReview() {
     for (const box of document.querySelectorAll("#record textarea")) box.value = "";
     for (const choice of document.querySelectorAll(".verify input")) choice.checked = false;
-    toggleCorrection();
     updateReview();
   }
 
@@ -707,7 +735,7 @@
       }
       for (const [id, code] of [["height","8302-2"], ["hdl","2085-9"], ["ldl","13457-7"]]) {
         const item = latest.get(code);
-        const q = quantity(item);
+        const q = quantity(item, true);
         showRow(id, q && (q.number + " " + q.unit).trim(), dated(item));
       }
       bloodPressure(latest);
@@ -727,7 +755,6 @@
 
   field("sign-out").addEventListener("click", signOut);
   field("finish-sign-out").addEventListener("click", signOut);
-  document.querySelector("#record [role=radiogroup]").addEventListener("change", toggleCorrection);
   field("record").addEventListener("input", updateReview);
   field("confirm").addEventListener("click", confirmReview);
   window.addEventListener("pagehide", clearReview);
