@@ -20,9 +20,9 @@ PRIME Intake is a patient-facing SMART on FHIR app deployed through GitHub Pages
 
 | Page | Default GitHub Pages URL |
 | --- | --- |
-| App, after sign-in | `https://nextchapter365.github.io/prime-intake/' |
-| Health check  | 'https://nextchapter365.github.io/prime-intake/health.html`|
-| Patient sign-in | `https://nextchapter365.github.io/prime-intake/launch.html`|
+| App, after sign-in | https://nextchapter365.github.io/prime-intake/|
+| Health check  | https://nextchapter365.github.io/prime-intake/health.html|
+| Patient sign-in | https://nextchapter365.github.io/prime-intake/launch.html|
 
 These URLs assume a project site with the default domain. A repository named `<owner>.github.io` publishes at `https://<owner>.github.io/`, with the file paths directly under that root. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
