@@ -1,12 +1,12 @@
-# SMART Patient App
+# PRIME Intake - Know Before You Go
 
-A patient-facing SMART on FHIR app for GitHub Pages. The patient signs in against the SMART Health IT R4 sandbox. The app builds an International Patient Summary from that record and can create a SMART Health Link for it.
+PRIME Intake is a patient-facing SMART on FHIR app deployed through GitHub Pages. The patient signs in against the SMART Health IT R4 sandbox. PRIME Intake helps patients verify their health information before seeing their healthcare provider. The app provides a centralized view of existing information and allows patients to identify necessary updates before or during registration. This helps expedite the registration process.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | App home and OAuth redirect target. Shows an International Patient Summary and can create a SMART Health Link. |
+| `index.html` | App home and OAuth redirect target. Displays PRIME Intake and allows patients to review their existing health information and identify necessary updates. |
 | `launch.html` | Patient standalone launch. Calls `FHIR.oauth2.authorize()`. |
 | `health.html` | Static hosting smoke check. |
 | `.nojekyll` | Serves the files as-is on GitHub Pages. |
@@ -16,13 +16,13 @@ A patient-facing SMART on FHIR app for GitHub Pages. The patient signs in agains
 
 1. Put these files, including `.nojekyll`, at the root of a GitHub project repository and push them to `main`.
 2. In **Settings → Pages → Build and deployment**, select **Deploy from a branch**, then **main** and **/(root)**. Save.
-3. After deployment, open `launch.html` and sign in as a patient. The app opens `index.html` and shows the summary sections. **Create health link** encrypts the summary, hosts it on the public [SHL demo API](https://api.vaxx.link), and shows a QR code you can scan right away.
+3. After deployment, open `launch.html`. The SMART Health IT R4 sandbox displays a list of patients available for testing. Select a patient and approve access. The app opens `index.html` and displays the patient's existing health information for review and verification.
 
 | Page | Default GitHub Pages URL |
 | --- | --- |
-| App, after sign-in | `https://<owner>.github.io/<repo>/` |
-| Health check | `https://<owner>.github.io/<repo>/health.html` |
-| Patient sign-in | `https://<owner>.github.io/<repo>/launch.html` |
+| App, after sign-in | `https://nextchapter365.github.io/prime-intake/' |
+| Health check  | 'https://nextchapter365.github.io/prime-intake/health.html`|
+| Patient sign-in | `https://nextchapter365.github.io/prime-intake/launch.html` |
 
 These URLs assume a project site with the default domain. A repository named `<owner>.github.io` publishes at `https://<owner>.github.io/`, with the file paths directly under that root. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
