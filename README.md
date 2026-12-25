@@ -28,7 +28,7 @@ These URLs assume a project site with the default domain. A repository named `<o
 
 ## Patient sign-in
 
-`launch.html` starts a standalone launch at the [SMART Health IT R4 sandbox](https://launch.smarthealthit.org/). The scope includes `patient/Patient.read` plus the following FHIR resources (AllergyIntolerance, MedicationRequest, Observation). After the patient approves access, index.html retrieves and displays the patient's existing health information for review and verification.  The `FHIR.oauth2.ready()` function in `index.html` provides the FHIR client used to retrieve patient information. [HL7 SMART App Launch](https://hl7.org/fhir/smart-app-launch/app-launch.html)
+`launch.html` starts a standalone launch at the [SMART Health IT R4 sandbox](https://launch.smarthealthit.org/). The scope includes `patient/Patient.read` plus the following FHIR resources (AllergyIntolerance, MedicationRequest, Observation). After the patient approves access, `index.html` retrieves and displays the patient's existing health information for review and verification.  The `FHIR.oauth2.ready()` function in `index.html` provides the FHIR client used to retrieve patient information. [HL7 SMART App Launch](https://hl7.org/fhir/smart-app-launch/app-launch.html)
 
 ## My Contribution
 
