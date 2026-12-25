@@ -257,6 +257,7 @@
       <dl id="changes"></dl>
       <p id="no-changes">No changes proposed.</p>
       <button id="confirm" type="button">Complete review</button>
+      <p id="review-error" role="alert" hidden></p>
       <div id="thanks" tabindex="-1" role="status" hidden>
         <strong>Thank you for reviewing your health information!</strong>
         <p>Your participation helps support a more efficient registration process and a better healthcare experience.</p>
@@ -437,6 +438,27 @@
     field("changes").append(row);
   }
 
+  // Identify the sections with unanswered review questions.
+  function unansweredSections() {
+    const sections = [];
+    if (!document.querySelector('input[name="correct"]:checked')) sections.push("Personal information");
+    if (!document.querySelector('input[name="new-meds-choice"]:checked') ||
+        [...document.querySelectorAll("#medications fieldset")].some(group => !group.querySelector("input:checked"))) {
+      sections.push("Medications");
+    }
+    if (!document.querySelector('input[name="allergy-edit-choice"]:checked')) sections.push("Allergies");
+    return sections;
+  }
+
+  // Show unanswered sections next to the review button, without moving the patient away.
+  function showReviewError() {
+    const sections = unansweredSections();
+    const error = field("review-error");
+    error.textContent = sections.length ? "Please complete the following " + (sections.length === 1 ? "section: " : "sections: ") + sections.join(", ") + "." : "";
+    error.hidden = !sections.length;
+    return sections.length > 0;
+  }
+
   // Rebuild the local summary from visible corrections and stopped prescriptions after each edit.
   function updateReview() {
     syncEntries();
@@ -456,11 +478,13 @@
     field("thanks").hidden = true;
     field("review-complete").hidden = true;
     field("confirm").hidden = false;
+    if (!field("review-error").hidden) showReviewError();
   }
 
-  // Check all requested entries, then show a local acknowledgment without sending or saving anything.
+  // Check all review questions and requested entries, then show a local acknowledgment without sending or saving anything.
   function confirmReview() {
     updateReview();
+    if (showReviewError()) return;
     let firstInvalid = null;
     for (const box of document.querySelectorAll("#record textarea:required")) {
       if (box.value.trim()) continue;
@@ -483,6 +507,8 @@
   function clearReview() {
     for (const box of document.querySelectorAll("#record textarea")) box.value = "";
     for (const choice of document.querySelectorAll(".verify input")) choice.checked = false;
+    field("review-error").hidden = true;
+    field("review-error").textContent = "";
     updateReview();
   }
 
