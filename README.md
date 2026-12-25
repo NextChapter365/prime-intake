@@ -16,11 +16,11 @@ PRIME Intake is a patient-facing SMART on FHIR app deployed through GitHub Pages
 
 1. Put these files, including `.nojekyll`, at the root of a GitHub project repository and push them to `main`.
 2. In **Settings → Pages → Build and deployment**, select **Deploy from a branch**, then **main** and **/(root)**. Save.
-3. After deployment, open `launch.html`. The SMART Health IT R4 sandbox displays a list of patients available for testing. Select a patient and approve access. The app opens `index.html` and displays the patient's existing health information for review and verification.
+3. After deployment, open the App home (welcome screen) URL below and proceed to patient sign-in, which opens `launch.html`. The SMART Health IT R4 sandbox displays a list of patients available for testing. Select a patient and approve access. The app opens `index.html` and displays the patient's existing health information for review and verification.
 
 | Page | Default GitHub Pages URL |
 | --- | --- |
-| App, after sign-in | https://nextchapter365.github.io/prime-intake/|
+| App home (welcome screen) | https://nextchapter365.github.io/prime-intake/|
 | Health check  | https://nextchapter365.github.io/prime-intake/health.html|
 | Patient sign-in | https://nextchapter365.github.io/prime-intake/launch.html|
 
